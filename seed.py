@@ -1,7 +1,13 @@
 import json, pathlib, core
 HERE = pathlib.Path(__file__).parent
+
+def find(name):
+    """data/<name> normally, but accept the file anywhere in the repo so an upload that flattened folders cannot break startup."""
+    for p in sorted(HERE.rglob(name)):
+        if not {".venv", "site-packages", "node_modules"} & set(p.parts): return p
+    raise FileNotFoundError(f"{name} not found anywhere in the project")
 core.init()
-R = json.load(open(HERE / "data/restaurants.json", encoding="utf-8")); D = json.load(open(HERE / "data/dishes.json", encoding="utf-8"))
+R = json.load(open(find("restaurants.json"), encoding="utf-8")); D = json.load(open(find("dishes.json"), encoding="utf-8"))
 rs = [{"id": r["id"], "name": r["name"], "city": r["city"], "cuisine": r["cuisine"], "rating": r["rating"],
        "lat": r["lat"], "lon": r["lng"], "open": r["is_open"] is True, "hours": r["open_hours"]} for r in R]
 with core.db() as c:

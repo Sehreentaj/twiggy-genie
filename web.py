@@ -12,7 +12,10 @@ def bearer(req): return req.headers.get("authorization", "").removeprefix("Beare
 
 def register(mcp):
     @mcp.custom_route("/", methods=["GET"])
-    async def home(req): return FileResponse(pathlib.Path(__file__).parent / "static" / "index.html")
+    async def home(req):
+        here = pathlib.Path(__file__).parent
+        page = next((p for p in (here / "static" / "index.html", here / "index.html") if p.exists()), None)   # root copy: tolerate a flattened upload
+        return FileResponse(page) if page else JSONResponse({"error": "page not found"}, status_code=404)
 
     def fail(e):
         code = 409 if isinstance(e, core.Conflict) else 401 if isinstance(e, core.AuthError) else 400
