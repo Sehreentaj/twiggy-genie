@@ -3,9 +3,41 @@
 Food ordering for AI assistants: a commerce backend, a remote **MCP server** (`/mcp`) and **Genie**, a web agent that uses the same tools.
 One Python service serves all three.
 
-**Live:** `<your-render-url>` (free tier: the first request after idle takes about a minute)
+**Live:** https://twiggy-genie-tkts.onrender.com (free tier: the first request after idle can take about a minute)
+**MCP endpoint:** `https://twiggy-genie-tkts.onrender.com/mcp` · **Health:** `https://twiggy-genie-tkts.onrender.com/health`
+
+## Test logins
+| Email | Password | Profile |
+|---|---|---|
+| veg@demo.twiggy | twiggy-demo-123 | Veg, peanut allergy, Bengaluru, budget ₹500 |
+| nonveg@demo.twiggy | twiggy-demo-123 | Non-veg, no allergens, Bengaluru, budget ₹500 |
+
+These are shared public demo accounts. You can also sign up or continue as Guest.
+
+## Feature status
+| Feature | Status |
+|---|---|
+| M1 Sign up, log in, profile | Done |
+| M2 Commerce API, ETA, lifecycle, closed restaurants | Done |
+| M3 MCP server, 8 tools, per-user auth, confirmation flow | Done |
+| M4 Genie agent | Done (multi-turn is tested with a scripted model, not in the evals) |
+| M5 Guardrails in code | Done |
+| M6 Evals | Done for intents 1 to 26; full re-run on final code pending |
+| G1 Streaming with tool trace | Done |
+| G2 Preference memory | Not built |
+| G3 Live tracking | Partial: the page polls every 5 seconds (no SSE or WebSocket push) |
+| Bonus: voice, Hinglish, group orders, time or weather suggestions | Not built |
+
+## AI usage log
+| Where | How AI was used |
+|---|---|
+| Code, tests, docs | Written largely by Claude (Anthropic) in chat, from the brief and my priorities |
+| Running and deploying | I ran the scripts, set up GitHub, Render and the uptime monitor, and reported errors back for fixes |
+| Product at runtime | Genie calls `openai/gpt-oss-20b` on Groq; safety rules are enforced in code, not by the model |
 
 ## Run locally
+Environment variables are listed in `.env.example`.
+
     python -m venv .venv && .venv\Scripts\Activate.ps1      # Mac/Linux: source .venv/bin/activate
     pip install -r requirements.txt
     set TOMTOM_KEY (optional, free)                         # real routes + traffic
@@ -14,6 +46,8 @@ One Python service serves all three.
     open http://localhost:8000
 
 ## Get a test token for MCP
+On the live site, use `https://twiggy-genie-tkts.onrender.com` in place of `http://localhost:8000`.
+
     curl -X POST http://localhost:8000/api/eval/token -H "content-type: application/json" \
       -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 Use the returned token as `Authorization: Bearer <token>` on `http://localhost:8000/mcp` (Streamable HTTP).
@@ -82,4 +116,4 @@ Failures the evals found, and what changed:
 6. An eval bug: "biryanis" did not match "biryani". Search and the eval now understand plurals.
 
 ## Known limits
-Free-tier hosting wipes the SQLite database on restart (the shop re-seeds itself; test users and orders reset). Order status is computed from elapsed time (1 minute per stage). Signup and login are not built; users are created through the token endpoint.
+Free-tier hosting wipes the SQLite database on restart (the shop re-seeds itself; test users and orders reset). Order status is computed from elapsed time; the live demo uses `SIM_SPEED=6`. Accounts created by sign-up are lost on restart; the demo logins are recreated.
